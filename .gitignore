@@ -1,0 +1,7 @@
+*.pck
+*.dll
+*.pdb
+*.zip
+.godot/
+bin/
+obj/

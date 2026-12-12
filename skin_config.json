@@ -1,0 +1,45 @@
+{
+  "MorfisScale": 0.80,
+  "MorfisOffsetX": 0.0,
+  "MorfisOffsetY": 8.0,
+  "MorfisFlipH": false,
+
+  "CarltonScale": 1.0,
+  "CarltonHeightRatio": 0.22,
+  "KeepUniformCarltonSize": true,
+  "CarltonTwoThresholdHp": 10,
+  "CarltonOffsetX": 0.0,
+  "CarltonOffsetY": 4.0,
+  "CarltonFlipH": false,
+
+  "RestSiteScale": 1.25,
+  "RestSiteOffsetX": 0.0,
+  "RestSiteOffsetY": 8.0,
+
+  "MerchantScale": 1.05,
+  "MerchantOffsetX": 0.0,
+  "MerchantOffsetY": 20.0,
+  "MerchantFlipH": false,
+
+  "ReplaceCharacterSelectPortrait": true,
+  "ReplaceCharacterSelectIcon": true,
+  "ReplaceStarterRelic": true,
+  "PortraitScale": 0.92,
+  "PortraitOffsetX": 140.0,
+  "PortraitOffsetY": 40.0,
+
+  "SkillCardAnim": "morfis_skill1",
+  "PowerCardAnim": "morfis_skill2_loop",
+  "FormIdleAnim": "morfis_skill3_idle",
+  "FormAttackAnim": "morfis_skill3_loop",
+  "FormSkillCardAnim": "morfis_skill2_loop",
+  "AnimationSpeedMultiplier": 1.0,
+  "EnableMotionEffects": true,
+  "AttackLungeDistance": 28.0,
+
+  "EnableVoiceLines": true,
+  "PlayCombatStartVoice": true,
+  "PlayPowerCardVoice": true,
+  "PlayCombatTurnVoice": true,
+  "VoiceVolumeDb": -2.0
+}
