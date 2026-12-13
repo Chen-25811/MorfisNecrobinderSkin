@@ -79,42 +79,129 @@ public sealed class LoadedAnimClip
 
 public static class SkinConfig
 {
+    private const string UserVoicePrefsResPath = "user://morfis_necrobinder_voice.json";
+
     public static SkinConfigData Current { get; private set; } = new();
     public static string ModDirectory { get; private set; } = string.Empty;
+
+    private sealed class VoicePrefsPayload
+    {
+        public bool EnableVoiceLines { get; set; } = true;
+        public bool PlayCombatStartVoice { get; set; } = true;
+        public bool PlayCombatTurnVoice { get; set; } = true;
+        public float VoiceVolumeDb { get; set; } = -2.0f;
+    }
 
     public static void Load(Assembly assembly)
     {
         try
         {
             ModDirectory = Path.GetDirectoryName(assembly.Location) ?? string.Empty;
-            if (string.IsNullOrEmpty(ModDirectory))
-                return;
-
-            var configPath = Path.Combine(ModDirectory, "skin_config.json");
-            if (!File.Exists(configPath))
+            if (!string.IsNullOrEmpty(ModDirectory))
             {
-                MainFile.Logger.Info($"skin_config.json not found at {configPath}; using default settings.");
-                return;
+                var configPath = Path.Combine(ModDirectory, "skin_config.json");
+                if (File.Exists(configPath))
+                {
+                    var json = File.ReadAllText(configPath);
+                    var parsed = JsonSerializer.Deserialize<SkinConfigData>(json, new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        ReadCommentHandling = JsonCommentHandling.Skip,
+                        AllowTrailingCommas = true
+                    });
+
+                    if (parsed != null)
+                        Current = parsed;
+                }
+                else
+                {
+                    MainFile.Logger.Info($"skin_config.json not found at {configPath}; using default settings.");
+                }
             }
 
-            var json = File.ReadAllText(configPath);
-            var parsed = JsonSerializer.Deserialize<SkinConfigData>(json, new JsonSerializerOptions
+            // Overlay persistent in-game voice preferences (survives Steam Workshop updates)
+            var userPrefsPath = GetUserVoicePrefsPath();
+            if (!string.IsNullOrEmpty(userPrefsPath) && File.Exists(userPrefsPath))
             {
-                PropertyNameCaseInsensitive = true,
-                ReadCommentHandling = JsonCommentHandling.Skip,
-                AllowTrailingCommas = true
-            });
-
-            if (parsed != null)
-            {
-                Current = parsed;
-                MainFile.Logger.Info(
-                    $"Loaded skin_config.json (MorfisScale={Current.MorfisScale}, CarltonThresholdHp={Current.CarltonTwoThresholdHp}).");
+                var uJson = File.ReadAllText(userPrefsPath);
+                var uParsed = JsonSerializer.Deserialize<VoicePrefsPayload>(uJson, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true,
+                    ReadCommentHandling = JsonCommentHandling.Skip,
+                    AllowTrailingCommas = true
+                });
+                if (uParsed != null)
+                {
+                    Current.EnableVoiceLines = uParsed.EnableVoiceLines;
+                    Current.PlayCombatStartVoice = uParsed.PlayCombatStartVoice;
+                    Current.PlayCombatTurnVoice = uParsed.PlayCombatTurnVoice;
+                    Current.PlayPowerCardVoice = uParsed.PlayCombatTurnVoice;
+                    Current.VoiceVolumeDb = uParsed.VoiceVolumeDb;
+                }
             }
+
+            MainFile.Logger.Info(
+                $"Loaded config (MorfisScale={Current.MorfisScale}, Voice={Current.EnableVoiceLines}, VolDb={Current.VoiceVolumeDb:F1}).");
         }
         catch (Exception ex)
         {
             MainFile.Logger.Error($"Failed to load skin_config.json, falling back to defaults: {ex.Message}");
+        }
+    }
+
+    public static void SaveVoiceSettings()
+    {
+        var opts = new JsonSerializerOptions { WriteIndented = true };
+
+        // 1. Save to Godot user:// persistent file (always writable, survives Workshop updates)
+        try
+        {
+            var userPrefsPath = GetUserVoicePrefsPath();
+            if (!string.IsNullOrEmpty(userPrefsPath))
+            {
+                var dir = Path.GetDirectoryName(userPrefsPath);
+                if (!string.IsNullOrEmpty(dir))
+                    Directory.CreateDirectory(dir);
+
+                var payload = new VoicePrefsPayload
+                {
+                    EnableVoiceLines = Current.EnableVoiceLines,
+                    PlayCombatStartVoice = Current.PlayCombatStartVoice,
+                    PlayCombatTurnVoice = Current.PlayCombatTurnVoice,
+                    VoiceVolumeDb = Current.VoiceVolumeDb
+                };
+                File.WriteAllText(userPrefsPath, JsonSerializer.Serialize(payload, opts));
+            }
+        }
+        catch (Exception ex)
+        {
+            MainFile.Logger.Error($"Failed saving user voice settings: {ex.Message}");
+        }
+
+        // 2. Also mirror back to mod folder skin_config.json if writable
+        try
+        {
+            if (!string.IsNullOrEmpty(ModDirectory))
+            {
+                var configPath = Path.Combine(ModDirectory, "skin_config.json");
+                File.WriteAllText(configPath, JsonSerializer.Serialize(Current, opts));
+            }
+        }
+        catch (Exception ex)
+        {
+            MainFile.Logger.Info($"Skipped writing skin_config.json (read-only or locked): {ex.Message}");
+        }
+    }
+
+    private static string GetUserVoicePrefsPath()
+    {
+        try
+        {
+            return ProjectSettings.GlobalizePath(UserVoicePrefsResPath);
+        }
+        catch
+        {
+            return string.Empty;
         }
     }
 }

@@ -83,6 +83,35 @@ public static class MorfisVoiceManager
         PlayClip(contextNode, CombatTurnClips[idx], $"CombatTurn(R{round})", interruptCurrent: false);
     }
 
+    public static void StopCurrent()
+    {
+        try
+        {
+            if (_player != null && GodotObject.IsInstanceValid(_player) && _player.Playing)
+                _player.Stop();
+        }
+        catch { }
+    }
+
+    public static void UpdateLiveVolume()
+    {
+        try
+        {
+            if (_player != null && GodotObject.IsInstanceValid(_player))
+                _player.VolumeDb = SkinConfig.Current.VoiceVolumeDb;
+        }
+        catch { }
+    }
+
+    public static void PlayPreview(Node contextNode)
+    {
+        if (!SkinConfig.Current.EnableVoiceLines)
+            return;
+
+        int idx = PickNonRepeatingIndex(CombatStartClips.Length, ref _lastStartIdx);
+        PlayClip(contextNode, CombatStartClips[idx], "SettingsPreview", interruptCurrent: true);
+    }
+
     private static int NextShuffledCycleIndex()
     {
         if (CombatTurnBag.Count == 0)
