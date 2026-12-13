@@ -683,9 +683,8 @@ public sealed class SpriteMotionController
 
             normScale = targetGhostPx / singleGhostSourcePx;
 
-            // Counteract Osty's dynamic HP-based ScaleAndPositionOsty on parent NCreatureVisuals (and NCreature)
-            // so Carlton stays uniformly sized regardless of Osty's HP or form!
-            if (cfg.KeepUniformCarltonSize && _host.GetParent() is Node2D parentNode2D)
+            // Always neutralize parent Osty scale first so all Carlton states (1-ghost, 2-ghost, cry) stay consistent
+            if (_host.GetParent() is Node2D parentNode2D)
             {
                 float parentScaleY = MathF.Abs(parentNode2D.Scale.Y);
                 if (parentNode2D.GetParent() is Control grandCtrl)
@@ -695,6 +694,15 @@ public sealed class SpriteMotionController
 
                 parentScaleY = Math.Clamp(parentScaleY, 0.20f, 4.0f);
                 normScale /= parentScaleY;
+            }
+
+            // Optional HP-based growth (toggled in Settings -> General: "卡尔顿随血量变大")
+            // Smoothly scales Carlton from ~0.87x at 1 HP -> ~1.03x at 10 HP -> ~1.75x at 50 HP -> max 3.0x at 120+ HP
+            if (!cfg.KeepUniformCarltonSize && _entity != null)
+            {
+                int hpRef = Math.Max(1, Math.Max(_entity.MaxHp, _entity.CurrentHp));
+                float hpGrowth = Math.Clamp(0.85f + hpRef * 0.018f, 0.85f, 3.0f);
+                normScale *= hpGrowth;
             }
         }
         else

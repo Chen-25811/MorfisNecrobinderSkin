@@ -90,6 +90,7 @@ public static class SkinConfig
         public bool PlayCombatStartVoice { get; set; } = true;
         public bool PlayCombatTurnVoice { get; set; } = true;
         public float VoiceVolumeDb { get; set; } = -2.0f;
+        public bool? KeepUniformCarltonSize { get; set; }
     }
 
     public static void Load(Assembly assembly)
@@ -137,6 +138,8 @@ public static class SkinConfig
                     Current.PlayCombatTurnVoice = uParsed.PlayCombatTurnVoice;
                     Current.PlayPowerCardVoice = uParsed.PlayCombatTurnVoice;
                     Current.VoiceVolumeDb = uParsed.VoiceVolumeDb;
+                    if (uParsed.KeepUniformCarltonSize.HasValue)
+                        Current.KeepUniformCarltonSize = uParsed.KeepUniformCarltonSize.Value;
                 }
             }
 
@@ -168,7 +171,8 @@ public static class SkinConfig
                     EnableVoiceLines = Current.EnableVoiceLines,
                     PlayCombatStartVoice = Current.PlayCombatStartVoice,
                     PlayCombatTurnVoice = Current.PlayCombatTurnVoice,
-                    VoiceVolumeDb = Current.VoiceVolumeDb
+                    VoiceVolumeDb = Current.VoiceVolumeDb,
+                    KeepUniformCarltonSize = Current.KeepUniformCarltonSize
                 };
                 File.WriteAllText(userPrefsPath, JsonSerializer.Serialize(payload, opts));
             }
