@@ -8,6 +8,7 @@
   "CarltonHeightRatio": 0.22,
   "KeepUniformCarltonSize": true,
   "CarltonTwoThresholdHp": 10,
+  "CarltonThreeThresholdHp": 50,
   "CarltonOffsetX": 0.0,
   "CarltonOffsetY": 4.0,
   "CarltonFlipH": false,

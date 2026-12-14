@@ -16,6 +16,7 @@ public sealed class SkinConfigData
     public float CarltonHeightRatio { get; set; } = 0.22f;
     public bool KeepUniformCarltonSize { get; set; } = true;
     public int CarltonTwoThresholdHp { get; set; } = 10;
+    public int CarltonThreeThresholdHp { get; set; } = 50;
     public float CarltonOffsetX { get; set; } = 0.0f;
     public float CarltonOffsetY { get; set; } = 4.0f;
     public bool CarltonFlipH { get; set; } = false;

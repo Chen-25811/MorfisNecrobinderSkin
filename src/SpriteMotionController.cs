@@ -53,8 +53,8 @@ public sealed class SpriteMotionController
     private bool _formVfxActive;
     private float _formGraceTimer;
 
-    // Carlton HP state (true = >=10 HP -> 2 Carltons, false = <10 HP -> 1 Carlton)
-    private bool _carltonTwoMode;
+    // Carlton HP tier: 1 (<10 HP -> 1 Carlton), 2 (10..49 HP -> 2 Carltons), 3 (>=50 HP -> 3 Carltons)
+    private int _carltonTier = 1;
 
     private SpriteMotionController(
         SkinRole role,
@@ -93,7 +93,7 @@ public sealed class SpriteMotionController
         }
         else if (role == SkinRole.CarltonOsty)
         {
-            _carltonTwoMode = IsCarltonTwoMode();
+            _carltonTier = ComputeCarltonTier();
             PlayClipByKey(GetCurrentIdleKey(), loopOverride: true);
             _popTimer = 0.22f;
         }
@@ -258,11 +258,16 @@ public sealed class SpriteMotionController
         return false;
     }
 
-    private bool IsCarltonTwoMode()
+    private int ComputeCarltonTier()
     {
         if (_entity == null)
-            return false;
-        return _entity.CurrentHp >= SkinConfig.Current.CarltonTwoThresholdHp;
+            return 1;
+        var cfg = SkinConfig.Current;
+        if (_entity.CurrentHp >= cfg.CarltonThreeThresholdHp)
+            return 3;
+        if (_entity.CurrentHp >= cfg.CarltonTwoThresholdHp)
+            return 2;
+        return 1;
     }
 
     private string GetCurrentIdleKey()
@@ -273,7 +278,12 @@ public sealed class SpriteMotionController
             SkinRole.MorfisCombat => _inForm
                 ? (string.IsNullOrWhiteSpace(cfg.FormIdleAnim) ? "morfis_skill3_idle" : cfg.FormIdleAnim)
                 : "morfis_idle",
-            SkinRole.CarltonOsty => _carltonTwoMode ? "carlton_spin_2" : "carlton_spin_1",
+            SkinRole.CarltonOsty => _carltonTier switch
+            {
+                3 => "carlton_spin_3",
+                2 => "carlton_spin_2",
+                _ => "carlton_spin_1"
+            },
             SkinRole.MorfisRestSite => "morfis_rest_site",
             SkinRole.MorfisMerchant => "morfis_shop",
             _ => "morfis_idle"
@@ -477,7 +487,7 @@ public sealed class SpriteMotionController
         _isDead = false;
         _popTimer = 0.28f;
         if (_role == SkinRole.CarltonOsty)
-            _carltonTwoMode = IsCarltonTwoMode();
+            _carltonTier = ComputeCarltonTier();
         else if (_role == SkinRole.MorfisCombat)
             _inForm = ComputeIsInForm();
 
@@ -594,10 +604,10 @@ public sealed class SpriteMotionController
             }
             else
             {
-                bool twoMode = IsCarltonTwoMode();
-                if (twoMode != _carltonTwoMode)
+                int tier = ComputeCarltonTier();
+                if (tier != _carltonTier)
                 {
-                    _carltonTwoMode = twoMode;
+                    _carltonTier = tier;
                     _popTimer = 0.25f;
                     // Switch immediately if currently playing spin idle (not mid hit-cry)
                     if (_currentClip == null || _currentClip.Key.StartsWith("carlton_spin", StringComparison.OrdinalIgnoreCase))
@@ -675,6 +685,7 @@ public sealed class SpriteMotionController
             {
                 "carlton_spin_1" => 144f,
                 "carlton_spin_2" => 139f, // each individual ghost inside the 2-ghost orbit is ~139px
+                "carlton_spin_3" => 124f, // each individual ghost inside the 3-ghost orbit (290x316) is ~124px
                 "carlton_cry_left" => 235f,
                 "carlton_cry_up" => 253f,
                 "carlton_shy_right" => 216f,
